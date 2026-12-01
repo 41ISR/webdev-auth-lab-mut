@@ -1,11 +1,11 @@
-import { Link } from "react-router-dom"
 import Button from "../components/Button"
 import Input from "../components/Input"
 import { Link, useNavigate } from "react-router-dom"
 import { api } from "../api/api"
 import { useUserStore } from "../store/useUserStore"
+import { useState } from "react"
 
-const login = () => {
+const Login = () => {
     const [error, setError] = useState("")
     const setSession = useUserStore(state => state.setSession)
     const navigate = useNavigate()
@@ -25,25 +25,22 @@ const login = () => {
             setError(error.response.data.error)
         }
     }
-}
-
-const Login = () => {
-
     return (
         <div className="container">
             <div className="auth-container">
-                <div className="auth-error">Ошибка</div>
+                <div className="auth-error">{error}</div>
                 <div className="auth-header">
                     <div className="auth-icon">🔐</div>
                     <h1 className="auth-title">Вход</h1>
                     <p className="auth-subtitle">Войдите в свой аккаунт</p>
+                    {error.length > 0 && <div className="auth-error">{error}</div>}
                 </div>
 
                 <div className="alert alert-error" id="error-alert">
                     Неверное имя пользователя или пароль
                 </div>
 
-                <form id="login-form">
+                <form onSubmit={handleSubmit} id="login-form">
                     <div className="form-group">
                         <label className="form-label">Имя пользователя</label>
                         <Input
@@ -68,6 +65,7 @@ const Login = () => {
                             autoComplete="current-password"
                         />
                         <div className="form-error">Введите пароль</div>
+                        {error.length > 0 && <div className="auth-error">{error}</div>}
                     </div>
 
                     <Button type="submit" className="btn-submit">

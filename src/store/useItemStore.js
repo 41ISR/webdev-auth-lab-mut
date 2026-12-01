@@ -5,6 +5,6 @@ export const useItemStore = create((set) => ({
     items: [],
     getItems: async () => {
         const res = await api.getItems()
-        console.error(getItems)
+        set({items: res.data})
     }
 }))

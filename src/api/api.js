@@ -65,6 +65,10 @@ const loginUser = async (user) => {
     return res
 }
 
+export const getErrorMessage = (err) => {
+    return err.response?.data?.error || err.message || "Неизвестная ошибка"
+}
+
 export const api = {
     getItems,
     getStats,

@@ -1,64 +1,136 @@
-import { Link } from 'react-router-dom'
-import Input from '../components/Input'
-import Button from '../components/Button'
+import { Link, useNavigate, useParams } from "react-router-dom"
+import Input from "../components/Input"
+import Button from "../components/Button"
+import { useUserStore } from "../store/useUserStore"
+import { useItemStore } from "../store/useItemStore"
+import { api } from "../api/api"
+import { useEffect, useState } from "react"
+import { getErrorMessage } from "../utils/getErrorMessage"
 
 const ItemDetail = () => {
+    const { id } = useParams()
+    const navigate = useNavigate()
+    const session = useUserStore((state) => state.session)
+    const getItems = useItemStore((state) => state.getItems)
+    // это конченная страница ненавижу эту тварь
+    const [item, setItem] = useState(null)
+    const [bids, setBids] = useState([])
+    const [isLoading, setIsLoading] = useState(true)
+    const [error, setError] = useState("")
+
+    const loadBids = async () => {
+        try {
+            const data = await api.getItemBids(id)
+            setBids(data)
+        } catch (err) {
+            console.error(err)
+        }
+    }
+
+    useEffect(() => {
+        api.getItem(id)
+            .then((data) => setItem(data))
+            .catch((err) => setError(getErrorMessage(err)))
+            .finally(() => setIsLoading(false))
+
+        loadBids()
+    }, [id])
+
+    if (isLoading) return <div className="container">Загрузка...</div>
+    if (!item) return <div className="container">{error}</div>
+
+    const isOwner = session?.user?.id === item.userId
+
+    const handleBid = async (e) => {
+        e.preventDefault()
+        setError("")
+
+        const form = e.target
+        const amount = Number(form.bidInput.value)
+
+        try {
+            await api.createBid({ id, amount })
+            form.reset()
+            const fresh = await api.getItem(id)
+            setItem(fresh)
+            await loadBids()
+        } catch (err) {
+            setError(getErrorMessage(err))
+        }
+    }
+
+    const handleDelete = async () => {
+        setError("")
+        try {
+            await api.deleteItems(id)
+            await getItems()
+            navigate("/")
+        } catch (err) {
+            setError(getErrorMessage(err))
+        }
+    }
 
     return (
         <div className="container">
-            <Link to={'/'}>← Вернуться к списку товаров</Link>
+            <Link to="/">← Вернуться к списку товаров</Link>
 
             <div className="item-detail">
                 <div className="item-header">
                     <div>
                         <img
-                            src="https://via.placeholder.com/600x400?text=Item"
-                            alt="Товар"
+                            src={item.imageUrl ?? "https://via.placeholder.com/600x400?text=Item"}
+                            alt={item.title}
                             className="item-image-large"
                         />
                     </div>
 
                     <div className="item-info">
-                        <span className="item-status">Активное</span>
+                        <span className="item-status">{item.status}</span>
 
-                        <h1 className="item-title-large">Название</h1>
+                        <h1 className="item-title-large">{item.title}</h1>
 
                         <div className="item-seller-info">
-                            <div className="seller-avatar">Первые 2 символа с юзернейма</div>
+                            <div className="seller-avatar">
+                                {item.username?.slice(0, 2).toUpperCase()}
+                            </div>
                             <div className="seller-details">
-                                <div className="seller-name">
-Юзернейм
-                                </div>
+                                <div className="seller-name">{item.username}</div>
                                 <div className="seller-date">
-Когда создан
+                                    {new Date(item.createdAt).toLocaleString("ru-RU")}
                                 </div>
                             </div>
                         </div>
 
-                        <div className="item-description-full">
-Описание
-                        </div>
+                        <div className="item-description-full">{item.description}</div>
 
                         <div className="price-section">
-                            <div className="starting-price">Начальная цена:</div>
-                            <div className="current-price">Цена</div>
-                            <div className="highest-bid">
-                                Текущая ставка: Ставка
+                            <div className="starting-price">{item.price}</div>
+                            <div className="current-price">
+                                {item.highestBid ?? "ставок нет"}
                             </div>
+                            <div className="highest-bid">{item.bidCount}</div>
 
-                            <form className="bid-form">
+                            {error && <div className="alert alert-error active">{error}</div>}
+
+                            <form className="bid-form" onSubmit={handleBid}>
                                 <Input
                                     type="number"
                                     name="bidInput"
                                     className="bid-input"
                                     placeholder="Введите вашу ставку (мин. стоимость + 1 рубль ₽)"
-                                    min={0}
+                                    min={item.highestBid ?? item.price}
                                     step="100"
                                 />
                                 <Button type="submit" className="btn-bid">
                                     Сделать ставку
                                 </Button>
                             </form>
+
+                            {isOwner && (
+                                <Button onClick={handleDelete} className="btn-delete">
+                                    Удалить товар
+                                </Button>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -66,65 +138,32 @@ const ItemDetail = () => {
                 <div className="bids-section">
                     <div className="bids-header">
                         <h2 className="bids-title">История ставок</h2>
-                        <span className="bids-count">5</span>
+                        <span className="bids-count">{bids.length}</span>
                     </div>
 
                     <div className="bids-list">
-                        <div className="bid-item highest-bid-item">
-                            <div className="bid-user">
-                                <div className="bid-avatar">BB</div>
-                                <div className="bid-details">
-                                    <span className="bid-username">buyer_best</span>
-                                    <span className="bid-time">2 часа назад</span>
+                        {bids.map((bid, index) => (
+                            <div
+                                key={bid.id}
+                                className={`bid-item ${index === 0 ? "highest-bid-item" : ""}`}
+                            >
+                                <div className="bid-user">
+                                    <div className="bid-avatar">
+                                        {bid.username.slice(0, 2).toUpperCase()}
+                                    </div>
+                                    <div className="bid-details">
+                                        <span className="bid-username">{bid.username}</span>
+                                        <span className="bid-time">
+                                            {new Date(bid.createdAt).toLocaleString("ru-RU")}
+                                        </span>
+                                    </div>
+                                    {index === 0 && (
+                                        <span className="highest-badge">🏆 Лидирует</span>
+                                    )}
                                 </div>
-                                <span className="highest-badge">🏆 Лидирует</span>
+                                <div className="bid-amount">{bid.amount} ₽</div>
                             </div>
-                            <div className="bid-amount">70 000 ₽</div>
-                        </div>
-
-                        <div className="bid-item">
-                            <div className="bid-user">
-                                <div className="bid-avatar">JD</div>
-                                <div className="bid-details">
-                                    <span className="bid-username">john_doe</span>
-                                    <span className="bid-time">5 часов назад</span>
-                                </div>
-                            </div>
-                            <div className="bid-amount">68 000 ₽</div>
-                        </div>
-
-                        <div className="bid-item">
-                            <div className="bid-user">
-                                <div className="bid-avatar">AL</div>
-                                <div className="bid-details">
-                                    <span className="bid-username">alice_tech</span>
-                                    <span className="bid-time">1 день назад</span>
-                                </div>
-                            </div>
-                            <div className="bid-amount">67 000 ₽</div>
-                        </div>
-
-                        <div className="bid-item">
-                            <div className="bid-user">
-                                <div className="bid-avatar">MK</div>
-                                <div className="bid-details">
-                                    <span className="bid-username">mike_k</span>
-                                    <span className="bid-time">1 день назад</span>
-                                </div>
-                            </div>
-                            <div className="bid-amount">66 000 ₽</div>
-                        </div>
-
-                        <div className="bid-item">
-                            <div className="bid-user">
-                                <div className="bid-avatar">ST</div>
-                                <div className="bid-details">
-                                    <span className="bid-username">sarah_tech</span>
-                                    <span className="bid-time">2 дня назад</span>
-                                </div>
-                            </div>
-                            <div className="bid-amount">65 500 ₽</div>
-                        </div>
+                        ))}
                     </div>
                 </div>
             </div>

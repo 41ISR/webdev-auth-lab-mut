@@ -7,9 +7,9 @@ const NavBar = () => {
         <div className="container">
             <header>
                 <nav>
-                    <a href="/" className="logo">
+                    <Link to={'/'} className="logo">
                         🛒 Маркетплейс
-                    </a>
+                    </Link>
 
                     <ul className="nav-links" id="guest-nav">
                         <li>

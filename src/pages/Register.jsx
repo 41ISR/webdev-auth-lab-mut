@@ -4,36 +4,36 @@ import Input from "../components/Input"
 import { Link, useNavigate } from "react-router-dom"
 import { api } from "../api/api"
 import { useUserStore } from "../store/useUserStore"
+import { getErrorMessage } from "../utils/getErrorMessage"
 
 const Register = () => {
-
     const [error, setError] = useState("")
-    const setSession = useUserStore(state => state.setSession)
+    const setSession = useUserStore((state) => state.setSession)
     const navigate = useNavigate()
+
     const handleSubmit = async (e) => {
         e.preventDefault()
         setError("")
-        
+
         if (e.target.password.value !== e.target.password2.value) {
-            setError("Пароли не совпадают")
+            setError("не совпадают")
             return
         }
 
         const user = {
             username: e.target.username.value,
-            password: e.target.password.value
+            password: e.target.password.value,
         }
-        if (e.target.email?.value) {
+        if (e.target.email.value) {
             user.email = e.target.email.value
         }
 
         try {
             const res = await api.registerUser(user)
-            setSession(res.data)
+            setSession(res)
             navigate("/")
-        } catch (error) {
-            console.error(error)
-            setError(error.response.data.error)
+        } catch (err) {
+            setError(getErrorMessage(err))
         }
     }
 
@@ -46,10 +46,8 @@ const Register = () => {
                     <p className="auth-subtitle">Создайте новый аккаунт</p>
                 </div>
 
-                <div className="alert alert-error" id="error-alert">
-                    Такое имя пользователя уже занято
-                </div>
-                <div className="auth-error">{error}</div>
+                {error && <div className="alert alert-error active">{error}</div>}
+
                 <form onSubmit={handleSubmit} id="register-form">
                     <div className="form-group">
                         <label className="form-label">Имя пользователя</label>
@@ -96,7 +94,8 @@ const Register = () => {
                         <div className="password-strength">
                             <div
                                 className="password-strength-bar"
-                                id="password-strength-bar"></div>
+                                id="password-strength-bar"
+                            ></div>
                         </div>
                         <div className="form-hint">Минимум 6 символов</div>
                         <div className="form-error">
@@ -126,7 +125,7 @@ const Register = () => {
 
                 <div className="auth-link">
                     <p>
-                        <Link to={'/login'}>Войти</Link>
+                        <Link to="/login">Войти</Link>
                     </p>
                 </div>
             </div>

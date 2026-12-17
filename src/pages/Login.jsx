@@ -4,41 +4,41 @@ import { Link, useNavigate } from "react-router-dom"
 import { api } from "../api/api"
 import { useUserStore } from "../store/useUserStore"
 import { useState } from "react"
+import { getErrorMessage } from "../utils/getErrorMessage"
 
 const Login = () => {
     const [error, setError] = useState("")
-    const setSession = useUserStore(state => state.setSession)
+    const setSession = useUserStore((state) => state.setSession)
     const navigate = useNavigate()
+
     const handleSubmit = async (e) => {
         e.preventDefault()
         setError("")
+
         const user = {
             username: e.target.username.value,
             password: e.target.password.value,
         }
+
         try {
             const res = await api.loginUser(user)
-            setSession(res.data)
+            setSession(res)
             navigate("/")
-        } catch (error) {
-            console.error(error)
-            setError(error.response.data.error)
+        } catch (err) {
+            setError(getErrorMessage(err))
         }
     }
+
     return (
         <div className="container">
             <div className="auth-container">
-                <div className="auth-error">{error}</div>
                 <div className="auth-header">
                     <div className="auth-icon">🔐</div>
                     <h1 className="auth-title">Вход</h1>
                     <p className="auth-subtitle">Войдите в свой аккаунт</p>
-                    {error.length > 0 && <div className="auth-error">{error}</div>}
                 </div>
 
-                <div className="alert alert-error" id="error-alert">
-                    Неверное имя пользователя или пароль
-                </div>
+                {error && <div className="alert alert-error active">{error}</div>}
 
                 <form onSubmit={handleSubmit} id="login-form">
                     <div className="form-group">
@@ -51,7 +51,6 @@ const Login = () => {
                             required
                             autoComplete="username"
                         />
-                        <div className="form-error">Введите имя пользователя</div>
                     </div>
 
                     <div className="form-group">
@@ -64,8 +63,6 @@ const Login = () => {
                             required
                             autoComplete="current-password"
                         />
-                        <div className="form-error">Введите пароль</div>
-                        {error.length > 0 && <div className="auth-error">{error}</div>}
                     </div>
 
                     <Button type="submit" className="btn-submit">
@@ -76,8 +73,7 @@ const Login = () => {
                 <div className="auth-divider">или</div>
 
                 <div className="auth-link">
-                    Нет аккаунта?
-                    <Link to={"/register"}>Зарегистрироваться</Link>
+                    Нет аккаунта? <Link to="/register">Зарегистрироваться</Link>
                 </div>
             </div>
         </div>

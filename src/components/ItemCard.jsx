@@ -1,33 +1,30 @@
-import { useItemStore } from "../store/useItemStore";
-import { useUserStore } from "../store/useUserStore";
-import { Link } from 'react-router-dom';
+import { Link } from "react-router-dom"
 
-const ItemCard = ({ imageUrl }) => {
-    const LinkCard = ({ id, active, title, description, price, count, username }) => {
-    const getItems = useItemsStore(state => state.getItems)
+const ItemCard = ({ id, imageUrl, title, description, price, highestBid, bidCount, username, status, }) => {
     return (
-        <div className="item-card">
-            <img src={imageUrl} className="item-image" />
-            <div className="item-content">
-                <span className="status-badge status-active">{active}</span>
-                <h3 className="item-title">{title}</h3>
-                <p className="item-description">{description}</p>
-                <div className="item-footer">
-                    <div>
-                        <div className="item-price">{price}</div>
-                        <div className="bid-info">
-                            {price}
-                            <span className="bid-count">{count}</span>
+        <Link to={`/item/${id}`}>
+            <div className="item-card">
+                <img src={imageUrl} alt={title} className="item-image" />
+                <div className="item-content">
+                    <span className="status-badge status-active">{status}</span>
+                    <h3 className="item-title">{title}</h3>
+                    <p className="item-description">{description}</p>
+                    <div className="item-footer">
+                        <div>
+                            <div className="item-price">{price}</div>
+                            <div className="bid-info">
+                                {highestBid ?? "ставок нет"}
+                                <span className="bid-count">{bidCount}</span>
+                            </div>
                         </div>
-                    </div>
-                    <div className="item-meta">
-                        <span className="item-seller">Продавец: {username}</span>
+                        <div className="item-meta">
+                            <span className="item-seller">Продавец: {username}</span>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-    )}
+        </Link>
+    )
 }
-
 
 export default ItemCard
